@@ -39,6 +39,7 @@ def test_finds_figures(text, values):
         "policy §3.1 and section 4.1",
         "INV-20005, PO-79125, V-1005, CC-IT-550 and FIN-POL-014",
         "1. First\n2. Second",
+        "The vendors are: 1) First. 2) Second.",
     ],
 )
 def test_ignores_numbers_that_are_not_figures(text):

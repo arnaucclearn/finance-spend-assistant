@@ -37,8 +37,9 @@ POST /ask ──> LLM loop ──> Answer | CannotAnswer ──> verifier ──
 - **Verifier, soft checks:** a failed check adds a warning to the response.
   - **Figures:** every figure in the text appears in a cited result, a cited policy section or the question, at the precision written: "1.2M" matches any value that rounds to it, "51,612.40" must be exact. Dates, section numbers and invoice numbers are ignored.
   - **Invoice numbers:** every invoice number in the text appears in a cited result or the question.
+  - **Policy sections:** every section mentioned in the text is cited or appears in the question.
 - **Prompt rules:** figures come from tool results, policy claims cite a section with a verbatim quote, and the model never does arithmetic or converts currencies from memory.
-- **Logging:** each request logs the question, tool calls with their arguments, cited IDs, model, `reasoning`, warnings and retries.
+- **Logging:** each request logs the question, tool calls with their arguments, cited IDs, model, warnings and retries.
 
 ## 5. Tools
 
@@ -62,7 +63,7 @@ All tools are read-only and return a `result_id`.
 
 ## 6. LLM output
 
-`reasoning` comes first and the final text after the evidence, so each field builds on the previous ones. `reasoning` is logged and never shown to the analyst.
+The final text comes after the evidence, so the LLM chooses its evidence before writing. It reasons with the built-in thinking of the model, before it starts the output.
 
 ```python
 class PolicyCitation(BaseModel):
@@ -71,7 +72,6 @@ class PolicyCitation(BaseModel):
 
 
 class Answer(BaseModel):
-    reasoning: str
     answer_type: Literal["answer"]
     result_ids: list[str]
     policy_citations: list[PolicyCitation]
@@ -80,12 +80,15 @@ class Answer(BaseModel):
 
 
 class CannotAnswer(BaseModel):
-    reasoning: str
     answer_type: Literal["cannot_answer"]
     result_ids: list[str]
     policy_citations: list[PolicyCitation]
     reason: str = Field(min_length=1)
     suggestions: list[str]
+
+
+class LLMOutput(BaseModel):
+    answer: Answer | CannotAnswer = Field(discriminator="answer_type")
 ```
 
 ## 7. API contract
@@ -168,7 +171,7 @@ The two panels load and fail independently.
 | **Summary loading / error** | A loading message, or an error with a retry button |
 | **Question loading** | The question and a progress message; sending is disabled |
 | **Answered** | The text, a data / policy / both label, and the evidence |
-| **Answered with warning** | The same, plus a notice of which figures or invoice numbers could not be verified |
+| **Answered with warning** | The same, plus a notice of what could not be verified |
 | **Cannot answer** | A visibly different message with the reason, suggestions and any evidence |
 | **Error** | What went wrong and a retry button; earlier messages stay. For `no_verified_answer`: "I couldn't produce an answer I can verify. Try again or rephrase." |
 

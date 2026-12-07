@@ -29,7 +29,6 @@ def results(finance_data, ecb_converter):
 
 def _answer(text, result_ids=(), citations=()):
     answer = Answer(
-        reasoning="",
         answer_type="answer",
         result_ids=list(result_ids),
         policy_citations=list(citations),
@@ -162,12 +161,47 @@ def test_invoices_can_come_from_the_question(verifier, results):
     assert verification.warnings == []
 
 
+# Policy sections
+
+
+def test_section_that_is_not_cited_is_a_warning(verifier, results):
+    answer = _answer("The Finance Director (§3). Self-approval is prohibited (§7.2).", citations=[APPROVER_CITATION])
+
+    verification = verifier.verify(answer, results, QUESTION)
+
+    assert verification.warnings == ["The section §7.2 is not in the evidence"]
+
+
+@pytest.mark.parametrize(
+    ("cited", "mentioned"),
+    [
+        ("§3.1", "§3.1"),
+        ("§3", "§3.1"),
+        ("§3.1", "§3"),
+    ],
+)
+def test_sections_can_be_cited_by_their_parent_or_subsection(verifier, results, cited, mentioned):
+    citation = PolicyCitation(section=cited, quote="Invoices lacking an approver record must be held")
+    answer = _answer(f"Hold it, as {mentioned} says.", citations=[citation])
+
+    verification = verifier.verify(answer, results, QUESTION)
+
+    assert verification.warnings == []
+
+
+def test_sections_can_come_from_the_question(verifier, results):
+    answer = _answer("The policy has no §12.", citations=[APPROVER_CITATION])
+
+    verification = verifier.verify(answer, results, "What does §12 say?")
+
+    assert verification.warnings == []
+
+
 # Abstentions
 
 
 def test_reason_is_checked_too(verifier, results):
     answer = CannotAnswer(
-        reasoning="",
         answer_type="cannot_answer",
         result_ids=[],
         policy_citations=[],

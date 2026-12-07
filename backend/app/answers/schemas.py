@@ -1,10 +1,9 @@
 """Final output of the LLM.
 
-The field order matters: the LLM writes them one after the other, so it reasons first and writes the text
-after choosing the evidence.
+The field order matters: the LLM writes them one after the other, so it chooses the evidence before writing the text.
 """
 
-from typing import Annotated, Literal
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -15,7 +14,6 @@ class PolicyCitation(BaseModel):
 
 
 class Answer(BaseModel):
-    reasoning: str
     answer_type: Literal["answer"]
     result_ids: list[str]
     policy_citations: list[PolicyCitation]
@@ -30,7 +28,6 @@ class Answer(BaseModel):
 
 
 class CannotAnswer(BaseModel):
-    reasoning: str
     answer_type: Literal["cannot_answer"]
     result_ids: list[str]
     policy_citations: list[PolicyCitation]
@@ -38,4 +35,7 @@ class CannotAnswer(BaseModel):
     suggestions: list[str]
 
 
-LLMAnswer = Annotated[Answer | CannotAnswer, Field(discriminator="answer_type")]
+class LLMOutput(BaseModel):
+    """What the LLM returns. The API needs an object at the top level, so this one wraps the two kinds of answer."""
+
+    answer: Answer | CannotAnswer = Field(discriminator="answer_type")

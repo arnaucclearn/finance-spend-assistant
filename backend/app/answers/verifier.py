@@ -1,7 +1,8 @@
 """Deterministic checks on the LLM's answer.
 
 Hard checks find errors, which mean the answer must not be shown: an unknown result ID or an invented quote.
-Soft checks find warnings, shown with the answer: a figure or invoice number that is not in the evidence it cites.
+Soft checks find warnings, shown with the answer: a figure, invoice number or policy section
+that is not in the evidence it cites.
 """
 
 import re
@@ -14,6 +15,7 @@ from app.policy import Policy
 from app.tools.schemas import ToolResult
 
 INVOICE_NUMBER = re.compile(r"\bINV-\d+\b")
+POLICY_SECTION = re.compile(r"§\d+(?:\.\d+)?")
 
 
 @dataclass(frozen=True)
@@ -71,7 +73,8 @@ class Verifier:
             cited_results.append(results[result_id])
         figure_warnings = self._find_figure_warnings(text, answer, cited_results, question)
         invoice_warnings = self._find_invoice_warnings(text, cited_results, question)
-        return figure_warnings + invoice_warnings
+        section_warnings = self._find_section_warnings(text, answer, question)
+        return figure_warnings + invoice_warnings + section_warnings
 
     def _answer_text(self, answer: Answer | CannotAnswer) -> str:
         if isinstance(answer, CannotAnswer):
@@ -131,6 +134,27 @@ class Verifier:
             if not is_known:
                 warnings.append(f"The invoice {invoice_number} is not in the evidence")
         return warnings
+
+    # Policy sections
+
+    def _find_section_warnings(self, text: str, answer: Answer | CannotAnswer, question: str) -> list[str]:
+        warnings = []
+        sections = set(POLICY_SECTION.findall(text))
+        for section in sorted(sections):
+            is_known = self._is_cited(section, answer) or section in question
+            if not is_known:
+                warnings.append(f"The section {section} is not in the evidence")
+        return warnings
+
+    def _is_cited(self, section: str, answer: Answer | CannotAnswer) -> bool:
+        """Whether the answer cites the section, a section that contains it, or one of its subsections."""
+        for citation in answer.policy_citations:
+            is_same = section == citation.section
+            is_inside = section.startswith(f"{citation.section}.")
+            contains_it = citation.section.startswith(f"{section}.")
+            if is_same or is_inside or contains_it:
+                return True
+        return False
 
     # Results
 

@@ -36,7 +36,7 @@ POST /ask ──> LLM loop ──> Answer | CannotAnswer ──> verifier ──
 - **Verifier, hard checks:** the output matches the schema, the result IDs exist, and each quote appears in its cited policy section (ignoring whitespace, Markdown and dash style; a section includes its subsections, so §3 includes §3.1). On failure, the LLM retries once with the exact reason, e.g. "quote not found in §6.1"; a second failure returns an error.
 - **Verifier, soft checks:** a failed check adds a warning to the response.
   - **Figures:** every figure in the text appears in a cited result, a cited policy section or the question, at the precision written: "1.2M" matches any value that rounds to it, "51,612.40" must be exact. Dates, section numbers and invoice numbers are ignored.
-  - **Identifiers:** every invoice number, vendor name and approver in the text appears in a cited result or the question.
+  - **Invoice numbers:** every invoice number in the text appears in a cited result or the question.
 - **Prompt rules:** figures come from tool results, policy claims cite a section with a verbatim quote, and the model never does arithmetic or converts currencies from memory.
 - **Logging:** each request logs the question, tool calls with their arguments, cited IDs, model, `reasoning`, warnings and retries.
 
@@ -168,7 +168,7 @@ The two panels load and fail independently.
 | **Summary loading / error** | A loading message, or an error with a retry button |
 | **Question loading** | The question and a progress message; sending is disabled |
 | **Answered** | The text, a data / policy / both label, and the evidence |
-| **Answered with warning** | The same, plus a notice of which figures or identifiers could not be verified |
+| **Answered with warning** | The same, plus a notice of which figures or invoice numbers could not be verified |
 | **Cannot answer** | A visibly different message with the reason, suggestions and any evidence |
 | **Error** | What went wrong and a retry button; earlier messages stay. For `no_verified_answer`: "I couldn't produce an answer I can verify. Try again or rephrase." |
 
@@ -178,7 +178,7 @@ Evidence shows the policy quotes, the filters used, the notes, and the first 10 
 
 1. The summary appears on startup, with or without an API key.
 2. Totals, filters and currency conversion are covered by tests that do not call the LLM.
-3. Tests show that the verifier rejects an unknown result ID, an invented quote and a trivial quote, and warns about a figure that appears nowhere or only in an uncited result, and about an identifier that is not in a cited result or the question.
+3. Tests show that the verifier rejects an unknown result ID, an invented quote and a trivial quote, and warns about a figure that appears nowhere or only in an uncited result, and about an invoice number that is not in a cited result or the question.
 4. Every state in section 8 can be reproduced.
 5. The eval set passes on the questions below. Expected values come from a separate script that does not use the app's data module. The scoring script runs each question 3 times and reports pass rates, separately from verifier warnings and retries.
 

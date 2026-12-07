@@ -1,21 +1,19 @@
 """Deterministic checks on the LLM's answer.
 
 Hard checks find errors, which mean the answer must not be shown: an unknown result ID or an invented quote.
-Soft checks find warnings, shown with the answer: a figure or name that is not in the evidence it cites.
+Soft checks find warnings, shown with the answer: a figure or invoice number that is not in the evidence it cites.
 """
 
 import re
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import get_args
 
 from app.answers.figures import Figure, find_figures
 from app.answers.schemas import Answer, CannotAnswer
 from app.policy import Policy
-from app.tools.schemas import Approver, ToolResult, Vendor
+from app.tools.schemas import ToolResult
 
 INVOICE_NUMBER = re.compile(r"\bINV-\d+\b")
-KNOWN_NAMES = get_args(Vendor) + get_args(Approver)
 
 
 @dataclass(frozen=True)
@@ -72,8 +70,8 @@ class Verifier:
         for result_id in answer.result_ids:
             cited_results.append(results[result_id])
         figure_warnings = self._find_figure_warnings(text, answer, cited_results, question)
-        name_warnings = self._find_name_warnings(text, cited_results, question)
-        return figure_warnings + name_warnings
+        invoice_warnings = self._find_invoice_warnings(text, cited_results, question)
+        return figure_warnings + invoice_warnings
 
     def _answer_text(self, answer: Answer | CannotAnswer) -> str:
         if isinstance(answer, CannotAnswer):
@@ -120,27 +118,19 @@ class Verifier:
             numbers.append(figure.value)
         return numbers
 
-    # Names
+    # Invoice numbers
 
-    def _find_name_warnings(self, text: str, cited_results: list[ToolResult], question: str) -> list[str]:
-        """Check the invoice numbers, vendors and approvers mentioned in the text."""
+    def _find_invoice_warnings(self, text: str, cited_results: list[ToolResult], question: str) -> list[str]:
         known_values = set()
         for result in cited_results:
             known_values.update(self._result_values(result))
         warnings = []
-        for name in self._find_names(text):
-            is_known = name in known_values or name in question
-            if not is_known:
-                warnings.append(f"{name} is not in the evidence")
-        return warnings
-
-    def _find_names(self, text: str) -> list[str]:
         invoice_numbers = set(INVOICE_NUMBER.findall(text))
-        names = sorted(invoice_numbers)
-        for name in KNOWN_NAMES:
-            if name in text:
-                names.append(name)
-        return names
+        for invoice_number in sorted(invoice_numbers):
+            is_known = invoice_number in known_values or invoice_number in question
+            if not is_known:
+                warnings.append(f"The invoice {invoice_number} is not in the evidence")
+        return warnings
 
     # Results
 

@@ -135,40 +135,34 @@ def test_figures_can_come_from_the_notes(verifier, results):
     assert verification.warnings == []
 
 
-# Names
+# Invoice numbers
 
 
-@pytest.mark.parametrize("name", ["INV-20001", "BioReagent Direct", "j.smith"])
-def test_name_that_is_not_in_the_evidence_is_a_warning(verifier, results, name):
-    answer = _answer(f"This is about {name}.", ["r2"])
+def test_invoice_that_is_not_in_the_evidence_is_a_warning(verifier, results):
+    answer = _answer("This is about INV-20001.", ["r2"])
 
     verification = verifier.verify(answer, results, QUESTION)
 
-    assert verification.warnings == [f"{name} is not in the evidence"]
+    assert verification.warnings == ["The invoice INV-20001 is not in the evidence"]
 
 
-def test_names_can_come_from_the_evidence(verifier, results):
-    answer = _answer("INV-20005 from Helix Consulting AG.", ["r2"])
+def test_invoices_can_come_from_the_evidence(verifier, results):
+    answer = _answer("This is about INV-20005.", ["r2"])
 
     verification = verifier.verify(answer, results, QUESTION)
 
     assert verification.warnings == []
 
 
-def test_names_can_come_from_the_question(verifier, results):
-    answer = CannotAnswer(
-        reasoning="",
-        answer_type="cannot_answer",
-        result_ids=[],
-        policy_citations=[],
-        reason="The data does not say whether j.smith was authorised.",
-        suggestions=[],
-    )
+def test_invoices_can_come_from_the_question(verifier, results):
+    answer = _answer("INV-99999 does not exist.", ["r2"])
 
-    verification = verifier.verify(answer, results, "Was j.smith authorised?")
+    verification = verifier.verify(answer, results, "Can we pay INV-99999?")
 
-    assert verification.errors == []
     assert verification.warnings == []
+
+
+# Abstentions
 
 
 def test_reason_is_checked_too(verifier, results):

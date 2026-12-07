@@ -6,6 +6,7 @@ import pytest
 
 from app.currency_converter import load_currency_converter
 from app.data import FinanceData, load_invoices, load_vendors
+from app.policy import load_policy
 
 DATA_DIR = Path(__file__).parents[2] / "data"
 
@@ -40,3 +41,10 @@ def invoices(invoices_path, vendors, ecb_converter):
 def finance_data(invoices, vendors):
     finance_data = FinanceData(invoices, vendors)
     return finance_data
+
+
+@pytest.fixture(scope="session")
+def policy():
+    policy_path = DATA_DIR / "procurement_policy.md"
+    policy = load_policy(policy_path)
+    return policy

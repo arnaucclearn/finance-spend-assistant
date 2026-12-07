@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from app.api_schemas import CurrencySpend, StatusSpend, Summary
 from app.currency_converter import BASE_CURRENCY, CurrencyConverter
 from app.tool_schemas import InvoiceFilters, InvoiceQuery, SpendQuery, ToolResult, VendorQuery
 
@@ -70,6 +71,21 @@ class FinanceData:
     def __init__(self, invoices: pd.DataFrame, vendors: pd.DataFrame):
         self._invoices = invoices
         self._vendors = vendors
+
+    def summarize(self) -> Summary:
+        """Overview of all the invoices."""
+        totals = self._spend_totals(self._invoices)
+        by_currency = self._spend_by_currency()
+        by_vendor_status = self._spend_by_vendor_status()
+        notes = self._invoice_notes(self._invoices)
+        summary = Summary(
+            total_spend_eur=totals["total_eur"],
+            invoice_count=totals["invoice_count"],
+            by_currency=by_currency,
+            by_vendor_status=by_vendor_status,
+            notes=notes,
+        )
+        return summary
 
     def query_spend(self, query: SpendQuery) -> ToolResult:
         """Total spend of the matching invoices, optionally by group."""
@@ -226,6 +242,34 @@ class FinanceData:
             kept_names.append(group["group"])
         is_kept = group_names.isin(kept_names)
         return invoices[is_kept]
+
+    # Summary
+
+    def _spend_by_currency(self) -> list[CurrencySpend]:
+        breakdown = []
+        for currency, invoices in self._invoices.groupby("currency"):
+            totals = self._spend_totals(invoices)
+            total_original = float(invoices["amount"].sum())
+            spend = CurrencySpend(
+                currency=currency,
+                invoice_count=totals["invoice_count"],
+                total_original=round(total_original, 2),
+                total_eur=totals["total_eur"],
+            )
+            breakdown.append(spend)
+        return breakdown
+
+    def _spend_by_vendor_status(self) -> list[StatusSpend]:
+        breakdown = []
+        for status, invoices in self._invoices.groupby("vendor_status"):
+            totals = self._spend_totals(invoices)
+            spend = StatusSpend(
+                status=status,
+                invoice_count=totals["invoice_count"],
+                total_eur=totals["total_eur"],
+            )
+            breakdown.append(spend)
+        return breakdown
 
     # Output
 

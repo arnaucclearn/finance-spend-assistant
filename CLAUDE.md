@@ -14,6 +14,7 @@ A FastAPI + React app that answers questions about invoices and the procurement 
 Add each command here once it works. Run them from the repo root.
 
 - Install: `uv sync --directory backend`
+- Run the backend: `uv run --directory backend uvicorn app.main:app --reload`
 - Test: `uv run --directory backend pytest -q`
 - Lint: `uv run --directory backend ruff check .`
 

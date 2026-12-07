@@ -34,6 +34,7 @@ VendorStatus = Literal["ACTIVE", "INACTIVE", "ON_HOLD"]
 CostCenter = Literal["CC-COM-440", "CC-FIN-100", "CC-IT-550", "CC-OPS-330", "CC-RND-210"]
 Approver = Literal["a.kowalski", "j.smith", "l.chen", "m.garcia", "r.okafor"]
 InvoiceCurrency = Literal["EUR", "GBP", "USD"]
+Issue = Literal["missing_po", "missing_approver", "non_active_vendor"]
 GroupBy = Literal["none", "vendor", "country", "category", "vendor_status", "cost_center", "currency", "month"]
 
 CURRENCY_CODE_PATTERN = r"^[A-Z]{3}$"
@@ -59,6 +60,10 @@ class InvoiceFilters(ToolInput):
     max_amount_eur: float | None = Field(None, description="Maximum amount in EUR, included")
     missing_po: bool | None = Field(None, description="True: only without a PO. False: only with one")
     missing_approver: bool | None = Field(None, description="True: only without an approver. False: only with one")
+    any_issue: list[Issue] | None = Field(
+        None,
+        description="Invoices with at least one of these problems. To require several at once, use the other filters",
+    )
     credit_notes: Literal["include", "exclude", "only"] = Field("include", description="Negative amounts")
 
 

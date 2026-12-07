@@ -123,6 +123,7 @@ class FinanceData:
         invoices = self._keep_amounts(invoices, filters)
         invoices = self._keep_missing(invoices, "po_number", filters.missing_po)
         invoices = self._keep_missing(invoices, "approved_by", filters.missing_approver)
+        invoices = self._keep_any_issue(invoices, filters.any_issue)
         invoices = self._keep_credit_notes(invoices, filters.credit_notes)
         return invoices
 
@@ -153,6 +154,22 @@ class FinanceData:
             return invoices
         is_missing = invoices[column].isna()
         return invoices[is_missing == missing]
+
+    def _keep_any_issue(self, invoices: pd.DataFrame, issues: list[str] | None) -> pd.DataFrame:
+        """Keep the invoices with at least one of the issues."""
+        if issues is None:
+            return invoices
+        has_any_issue = pd.Series(False, index=invoices.index)
+        for issue in issues:
+            has_any_issue = has_any_issue | self._has_issue(invoices, issue)
+        return invoices[has_any_issue]
+
+    def _has_issue(self, invoices: pd.DataFrame, issue: str) -> pd.Series:
+        if issue == "missing_po":
+            return invoices["po_number"].isna()
+        if issue == "missing_approver":
+            return invoices["approved_by"].isna()
+        return invoices["vendor_status"] != "ACTIVE"
 
     def _keep_credit_notes(self, invoices: pd.DataFrame, credit_notes: str) -> pd.DataFrame:
         is_credit_note = invoices["amount_eur"] < 0

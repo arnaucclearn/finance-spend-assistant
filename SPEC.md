@@ -51,7 +51,9 @@ All tools are read-only and return a `result_id`.
 | `list_vendors` | `country`, `category`, `vendor_status` | Matching vendors |
 | `convert_currency` | `amount`, `from_currency`, `to_currency`, optional `rate_date` | Converted amount, rate and rate date |
 
-- **Shared filters (all optional):** `vendor`, `country`, `category`, `vendor_status`, `cost_center`, `approved_by`, `currency`, `date_from`, `date_to`, `min_amount_eur`, `max_amount_eur`, `missing_po`, `missing_approver`, `credit_notes` (`include`, `exclude` or `only`). Ranges are inclusive.
+- **Shared filters (all optional):** `vendor`, `country`, `category`, `vendor_status`, `cost_center`, `approved_by`, `currency`, `date_from`, `date_to`, `min_amount_eur`, `max_amount_eur`, `missing_po`, `missing_approver`, `any_issue`, `credit_notes` (`include`, `exclude` or `only`). Ranges are inclusive.
+- **Combining filters:** an invoice must meet every filter (AND). Filters that take a list match any of its values (OR).
+- **`any_issue`** takes a list of `missing_po`, `missing_approver` and `non_active_vendor`, and finds invoices with at least one of them.
 - **`group_by`:** `none`, `vendor`, `country`, `category`, `vendor_status`, `cost_center`, `currency` or `month`.
 - **`top_n`** limits the groups returned. The overall total and the shares still cover all matching invoices.
 - **`convert_currency`** returns an error for currencies not in the rates file and for dates before its first rate. Its `notes` always state the rate, its date, and that the result is approximate: an invoice uses the rate on its own date, and a spend total combines many dates.

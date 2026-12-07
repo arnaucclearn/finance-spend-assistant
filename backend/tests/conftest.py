@@ -1,5 +1,6 @@
-"""Fixtures with the real data files."""
+"""Fixtures with the real data files. Tests never call the real LLM."""
 
+import os
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,9 @@ import pytest
 from app.policy import load_policy
 from app.tools.currency_converter import load_currency_converter
 from app.tools.finance_data import FinanceData, load_invoices, load_vendors
+
+# Without a key, a test that calls the real LLM by mistake fails
+os.environ["ANTHROPIC_API_KEY"] = ""
 
 DATA_DIR = Path(__file__).parents[2] / "data"
 

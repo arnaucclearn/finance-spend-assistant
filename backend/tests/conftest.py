@@ -1,0 +1,42 @@
+"""Fixtures with the real data files."""
+
+from pathlib import Path
+
+import pytest
+
+from app.currency_converter import load_currency_converter
+from app.data import FinanceData, load_invoices, load_vendors
+
+DATA_DIR = Path(__file__).parents[2] / "data"
+
+
+@pytest.fixture(scope="session")
+def invoices_path():
+    path = DATA_DIR / "invoices_2025_clean.csv"
+    return path
+
+
+@pytest.fixture(scope="session")
+def ecb_converter():
+    rates_path = DATA_DIR / "ecb_rates_2025.csv"
+    converter = load_currency_converter(rates_path)
+    return converter
+
+
+@pytest.fixture(scope="session")
+def vendors():
+    vendors_path = DATA_DIR / "vendor_master.csv"
+    vendors = load_vendors(vendors_path)
+    return vendors
+
+
+@pytest.fixture(scope="session")
+def invoices(invoices_path, vendors, ecb_converter):
+    invoices = load_invoices(invoices_path, vendors, ecb_converter)
+    return invoices
+
+
+@pytest.fixture(scope="session")
+def finance_data(invoices, vendors):
+    finance_data = FinanceData(invoices, vendors)
+    return finance_data

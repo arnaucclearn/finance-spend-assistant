@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.figures import find_figures
+from app.answers.figures import find_figures
 
 
 @pytest.mark.parametrize(

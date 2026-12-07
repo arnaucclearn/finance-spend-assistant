@@ -6,8 +6,8 @@ from pathlib import Path
 import pandas as pd
 
 from app.api_schemas import CurrencySpend, StatusSpend, Summary
-from app.currency_converter import BASE_CURRENCY, CurrencyConverter
-from app.tool_schemas import InvoiceFilters, InvoiceQuery, SpendQuery, ToolResult, VendorQuery
+from app.tools.currency_converter import BASE_CURRENCY, CurrencyConverter
+from app.tools.schemas import InvoiceFilters, InvoiceQuery, SpendQuery, ToolResult, VendorQuery
 
 MAX_LLM_INVOICES = 20
 

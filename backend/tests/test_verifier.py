@@ -1,10 +1,10 @@
 import pytest
 from pydantic import ValidationError
 
-from app.currency_tool import convert_currency
-from app.llm_schemas import Answer, CannotAnswer, PolicyCitation
-from app.tool_schemas import ConversionQuery, InvoiceQuery, SpendQuery
-from app.verifier import Verifier
+from app.answers.schemas import Answer, CannotAnswer, PolicyCitation
+from app.answers.verifier import Verifier
+from app.tools.currency_tool import convert_currency
+from app.tools.schemas import ConversionQuery, InvoiceQuery, SpendQuery
 
 QUESTION = "What is our total spend?"
 APPROVER_CITATION = PolicyCitation(section="§3", quote="| 50,000.01 – 250,000 | Finance Director |")

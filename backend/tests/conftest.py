@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from app.currency_converter import load_currency_converter
-from app.data import FinanceData, load_invoices, load_vendors
 from app.policy import load_policy
+from app.tools.currency_converter import load_currency_converter
+from app.tools.finance_data import FinanceData, load_invoices, load_vendors
 
 DATA_DIR = Path(__file__).parents[2] / "data"
 

@@ -5,8 +5,8 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from app.api_schemas import Summary
-from app.currency_converter import load_currency_converter
-from app.data import load_finance_data
+from app.tools.currency_converter import load_currency_converter
+from app.tools.finance_data import load_finance_data
 
 DATA_DIR = Path(__file__).parents[2] / "data"
 INVOICES_PATH = DATA_DIR / "invoices_2025_clean.csv"

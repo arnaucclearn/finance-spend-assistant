@@ -7,10 +7,10 @@ from typing import get_args
 import pytest
 from pydantic import ValidationError
 
-from app import tool_schemas
-from app.currency_converter import ExchangeRateError
-from app.currency_tool import convert_currency
-from app.tool_schemas import ConversionQuery, InvoiceFilters, InvoiceQuery, SpendQuery, VendorQuery
+from app.tools import schemas as tool_schemas
+from app.tools.currency_converter import ExchangeRateError
+from app.tools.currency_tool import convert_currency
+from app.tools.schemas import ConversionQuery, InvoiceFilters, InvoiceQuery, SpendQuery, VendorQuery
 
 CONVERTED_NOTE = "Converted to EUR at ECB rates"
 CREDIT_NOTES_NOTE = "Net of credit notes"

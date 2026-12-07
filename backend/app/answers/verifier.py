@@ -9,10 +9,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import get_args
 
-from app.figures import Figure, find_figures
-from app.llm_schemas import Answer, CannotAnswer
+from app.answers.figures import Figure, find_figures
+from app.answers.schemas import Answer, CannotAnswer
 from app.policy import Policy
-from app.tool_schemas import Approver, ToolResult, Vendor
+from app.tools.schemas import Approver, ToolResult, Vendor
 
 INVOICE_NUMBER = re.compile(r"\bINV-\d+\b")
 KNOWN_NAMES = get_args(Vendor) + get_args(Approver)

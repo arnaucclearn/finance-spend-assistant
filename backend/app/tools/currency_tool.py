@@ -1,7 +1,7 @@
 """The tool that converts an amount between currencies."""
 
-from app.currency_converter import CurrencyConverter
-from app.tool_schemas import ConversionQuery, ToolResult
+from app.tools.currency_converter import CurrencyConverter
+from app.tools.schemas import ConversionQuery, ToolResult
 
 APPROXIMATE_NOTE = "Approximate: an invoice uses the rate on its own date, and a spend total combines many dates"
 

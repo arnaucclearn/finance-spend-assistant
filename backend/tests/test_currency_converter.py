@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from app.currency_converter import CurrencyConverter, ExchangeRateError
+from app.tools.currency_converter import CurrencyConverter, ExchangeRateError
 
 THURSDAY = date(2025, 1, 2)
 FRIDAY = date(2025, 1, 3)

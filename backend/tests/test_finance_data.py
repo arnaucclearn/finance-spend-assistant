@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.data import load_invoices
+from app.tools.finance_data import load_invoices
 
 
 def _get_invoice(invoices, invoice_number):

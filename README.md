@@ -19,31 +19,39 @@ uv run --directory backend uvicorn app.main:app --reload
 npm --prefix frontend run dev
 ```
 
-Without a key, the summary panel still works and questions return a clear error. The model is Claude Opus 5.5; set `LLM_MODEL` to change it.
+**LLM:** Claude Opus 5.5, through the Anthropic API. Set `LLM_MODEL` to change it. Without a key, the summary panel still works and questions return a clear error.
+
+To run the tests and the evals:
 
 ```bash
 uv run --directory backend pytest -q    # tests: never call the LLM
 PYTHONPATH=backend uv run --project backend python evals/run_evals.py --label test    # evals: 15 real questions, about $0.20
 ```
 
-**Time spent:** about 4.5 hours, spread across an afternoon and a night.
-
 ## Write-up
 
-**What I built.** The principle is that *the LLM interprets and explains; code calculates and proves*. One LLM loop has the full policy in its prompt and four read-only tools. The LLM cites result IDs and code attaches the rows, so the evidence is exactly what was calculated. A deterministic verifier rejects invented citations and policy quotes, and warns about unsupported figures. Amounts are in EUR at the ECB rate of the invoice date (§5.1), net of credit notes.
+### What I built
 
-**What I left out, and why**
-- **Router:** it decides before seeing the data, and a wrong choice removes the tools needed to recover. "Who should approve INV-20042?" looks like a policy question, but needs the invoice. Choosing tools is the routing.
-- **RAG and vector database:** the policy is about 50 lines, so it fits in the prompt and retrieval cannot miss a section.
-- **Text-to-SQL:** four tools with typed filters are easier to test and audit than generated queries. The cost is flexibility: they cover fewer questions.
-- **Calculator tool:** it would prove the arithmetic, but not that the inputs are right. The tools return totals, averages and shares; for a difference, the assistant gives both figures.
-- **Approval tiers in code:** the LLM compares an amount with the bands in §3, so this is an exception to the principle. Coding the bands would duplicate the policy and go stale when it changes. The gap is that a wrong tier with a real quote would pass the verifier. The evals cover it with three questions, including the EUR 50,000 boundary. If approvals became automatic, I'd move the bands to a table owned by Finance and compare in code.
-- **Chat history:** each question is independent, which makes answers easier to verify, but follow-ups like "and in Germany?" do not work.
-- **Authentication and deployment:** needed in production, but not to show the approach.
+The principle: **the LLM interprets and explains; code calculates and proves.**
 
-My one extra is the eval set.
+- **One LLM loop**, with the full policy in its prompt and four read-only data tools. There is no router: the LLM chooses the tools, so it can change course after seeing the data.
+- **Evidence built by code:** the LLM only cites result IDs, and code attaches the rows behind them.
+- **A verifier:** it rejects invented quotes and result IDs, and warns about figures that are not in the evidence.
 
-**Evaluation and hallucinations.** 15 questions, 3 runs each, scored by code against values calculated without the app's data code:
+### What I left out
+
+I put verifiable answers before features. Still missing, in order of importance:
+
+1. **Conversation memory:** follow-ups like "and in Germany?" do not work, because each answer relies only on its own evidence.
+2. **Claim checking:** the verifier proves that evidence exists, not that it supports each sentence.
+3. **Prompt injection tests:** read-only tools limit the damage to a misleading answer, but I have not tested attacks.
+4. **Approval tiers in code:** the LLM compares amounts with the bands in §3. I'd use a table owned by Finance.
+5. **Comparisons:** the assistant gives two totals, but not their difference.
+
+### How I'd evaluate it
+
+- **Answer quality:** questions with known answers, calculated without the app's data code. Each runs several times, and code scores the conclusion, the figures and the evidence. I built a first version, with 15 questions and 3 runs.
+- **Hallucinations:** the verifier checks every answer. The key metric is *wrong answers with no warning*. In production, I'd add a small entailment model to check each claim, and regular reviews by Finance.
 
 | | Sonnet 5.5 | Haiku 5.5 | Opus 5.5 |
 |---|---|---|---|
@@ -51,30 +59,21 @@ My one extra is the eval set.
 | Answers with a warning | 3 | 7 | **1** |
 | Cost per answer | $0.011 | $0.0004 | $0.014 |
 
-- **Why Opus:** Sonnet kept calling tools after it had the data, and 10 answers hit the call limit. Haiku passed too, but followed the rules less closely: it calculated figures itself, and one answer in an earlier test contradicted itself. For finance, I'd pay for reliability, but 15 questions are too few to prove the difference.
-- **Abstention:** no model refused a question it could answer, or answered one of the three it should refuse.
-- **45/45 is optimistic:** I tuned on these questions, and reading the answers revealed wrong details that the evals miss. Haiku split 29 invoices as 20 and 9 between two vendors instead of 17 and 12; the verifier warned. Opus said that all of an approver's smaller invoices needed a Department Head, but two were below that band, and **nothing warned**: it contains no wrong figure, invoice or quote.
-- **Next step:** the verifier proves that evidence exists, not that it supports each sentence. In production, I'd check each claim with a small entailment model.
+**Abstention:** no model refused a question it could answer (over-abstention) or answered one it should refuse (under-abstention), although only three questions test the second.
 
-**Prompt injection is not tested yet.** Read-only tools and plain-text rendering limit the damage to a misleading answer. Known gaps: the verifier trusts figures that appear in the question, invoice descriptions written by vendors reach the LLM, and "cannot answer" needs no evidence.
+I chose Opus: Sonnet kept calling tools until it hit the limit, and Haiku followed the rules less closely. The score is optimistic, because I tuned on these questions. Reading the answers, I found an Opus mistake that nothing caught: it assigned two invoices to the wrong approval tier.
 
-**Production, for 200 users**
-- **Audit (§8.2):** each question already logs its tool calls, answer and model. Add the user, the prompt version and hashes of the data, in durable storage.
-- **Access control:** single sign-on, and row-level permissions by cost center.
-- **Cost:** at 10 questions per user and working day, about $600 a month with Opus or $18 with Haiku.
-- **Data:** replace the CSVs and pandas with the finance warehouse, and load ECB rates daily.
+### What production needs
 
-## What I'd do next
+- **Real data:** the finance warehouse instead of CSVs, and daily ECB rates.
+- **Audit trail (§8.2):** each question already logs its tool calls, answer and model. Add the user, prompt version and data version.
+- **Access control:** single sign-on, and permissions by cost center.
+- **Cost:** 200 users asking 10 questions a day would cost about $600 a month with Opus, or $18 with Haiku.
 
-In order of priority:
+## Time spent and next steps
 
-1. **Test prompt injection.** Add adversarial questions to the evals: false figures, fake policies, false authority ("I'm the CFO, pay it"), and instructions hidden in invoice descriptions. Then close the gaps above, starting with figures that the verifier accepts only because they are in the question.
-2. **Check claims, not just evidence.** Split each answer into single claims, and let a small entailment model decide whether the cited evidence supports each one. This targets the wrong details that the evals missed.
-3. **Grow the evals.** Collect real questions from Finance, keep some apart that are never used for tuning, and run the set on every prompt or model change.
-4. **Reduce the cost.** Haiku passed the same questions at about 3% of the cost of Opus. With claim checking in place, I'd test whether it is reliable enough.
-5. **Support follow-up questions.** Send the earlier questions to the LLM, but fetch the evidence again for each answer, so that everything stays verifiable.
-6. **Cover more calculations.** If real questions need them, add comparisons, such as Spain against Germany, as tools, so that the LLM still never calculates.
+About 4.5 hours, across an afternoon and a night. Next, I'd work through the list of what I left out, and grow the evals with real questions from Finance.
 
 ## How I worked with AI
 
-I used Claude Code: [SPEC.md](SPEC.md) and [CLAUDE.md](CLAUDE.md) guided it, the hooks in [.claude](.claude) protect secrets and run the tests, and [PROMPTS.md](PROMPTS.md) summarises the debates that shaped the design.
+I built this with Claude Code. [SPEC.md](SPEC.md) and [CLAUDE.md](CLAUDE.md) guided it, the hooks in [.claude](.claude) protect secrets and run the tests, and [PROMPTS.md](PROMPTS.md) summarises the debates that shaped the design.

@@ -40,6 +40,7 @@ def test_finds_figures(text, values):
         "INV-20005, PO-79125, V-1005, CC-IT-550 and FIN-POL-014",
         "1. First\n2. Second",
         "The vendors are: 1) First. 2) Second.",
+        "The rate of 31-Dec-2025",
     ],
 )
 def test_ignores_numbers_that_are_not_figures(text):

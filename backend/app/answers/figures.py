@@ -15,7 +15,7 @@ IGNORED_PATTERNS = [
     re.compile(r"^\s*\d+\.\s", re.MULTILINE),  # list markers: "1. "
     re.compile(r"(?<!\S)\d{1,2}\)\s"),  # list markers: "1) "
     re.compile(r"\b20\d{2}-\d{2}(?:-\d{2})?\b"),  # dates: 2025-12-31, 2025-12
-    re.compile(rf"\b\d{{1,2}}{ORDINAL} (?:of )?{MONTH}\b"),  # dates: 31 December
+    re.compile(rf"\b\d{{1,2}}{ORDINAL}[ -](?:of )?{MONTH}\b"),  # dates: 31 December, 31-Dec
     re.compile(rf"\b{MONTH} \d{{1,2}}{ORDINAL}\b"),  # dates: December 31
     re.compile(r"(?<![\d.,])20\d{2}(?![\d]|[.,]\d)"),  # years: 2025
     re.compile(r"(?:§|\bsections? )\d+(?:\.\d+)?", re.IGNORECASE),  # policy sections: §3.1

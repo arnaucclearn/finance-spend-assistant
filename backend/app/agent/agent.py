@@ -78,13 +78,22 @@ class Agent:
     def ask(self, question: str) -> AgentAnswer:
         """Answer a question. Raise LLMError or NoVerifiedAnswerError if it is not possible."""
         request = Request(question)
-        self._add_user_message(request, question)
+        try:
+            agent_answer = self._answer(request)
+        except (LLMError, NoVerifiedAnswerError) as error:
+            self._log_failure(request, error)
+            raise
+        self._log_answer(request, agent_answer)
+        return agent_answer
+
+    def _answer(self, request: Request) -> AgentAnswer:
+        """Get an answer from the LLM and check it, with one retry."""
+        self._add_user_message(request, request.question)
         answer_json = self._run_loop(request, MAX_MODEL_CALLS)
         try:
             agent_answer = self._check_answer(request, answer_json, retries=0)
         except InvalidAnswerError as error:
             agent_answer = self._retry(request, error)
-        self._log(request, agent_answer)
         return agent_answer
 
     def _retry(self, request: Request, error: InvalidAnswerError) -> AgentAnswer:
@@ -210,18 +219,24 @@ class Agent:
 
     # Logging
 
-    def _log(self, request: Request, agent_answer: AgentAnswer) -> None:
+    def _log_answer(self, request: Request, agent_answer: AgentAnswer) -> None:
+        record = self._log_record(request)
+        record["answer"] = agent_answer.answer.model_dump()
+        record["warnings"] = agent_answer.warnings
+        record["retries"] = agent_answer.retries
+        record_json = json.dumps(record, ensure_ascii=False)
+        logger.info(record_json)
+
+    def _log_failure(self, request: Request, error: Exception) -> None:
+        record = self._log_record(request)
+        record["error"] = f"{type(error).__name__}: {error}"
+        record_json = json.dumps(record, ensure_ascii=False)
+        logger.error(record_json)
+
+    def _log_record(self, request: Request) -> dict:
+        """What is logged for every question."""
         tool_calls = {}
         for result_id, tool_call in request.tool_calls.items():
             tool_calls[result_id] = {"tool": tool_call.tool, "arguments": tool_call.arguments}
-        answer = agent_answer.answer
-        record = {
-            "question": request.question,
-            "model": self._model,
-            "tool_calls": tool_calls,
-            "answer": answer.model_dump(),
-            "warnings": agent_answer.warnings,
-            "retries": agent_answer.retries,
-        }
-        record_json = json.dumps(record, ensure_ascii=False)
-        logger.info(record_json)
+        record = {"question": request.question, "model": self._model, "tool_calls": tool_calls}
+        return record

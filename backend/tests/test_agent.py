@@ -158,6 +158,21 @@ def test_logs_the_request(make_agent, caplog):
     assert record["answer"]["result_ids"] == ["r1"]
 
 
+def test_logs_a_failed_request(make_agent, caplog):
+    agent, _ = make_agent(SPAIN_CALL, anthropic.APITimeoutError(request=API_REQUEST))
+
+    with pytest.raises(LLMTimeoutError):
+        agent.ask(QUESTION)
+
+    record = json.loads(caplog.messages[-1])
+    assert record == {
+        "question": QUESTION,
+        "model": "fake-model",
+        "tool_calls": {"r1": {"tool": "query_spend", "arguments": {"country": ["Spain"]}}},
+        "error": "LLMTimeoutError: The LLM took too long",
+    }
+
+
 # Invalid tool calls
 
 

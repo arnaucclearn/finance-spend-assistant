@@ -16,7 +16,8 @@ Add each command here once it works. Run them from the repo root.
 - Install: `uv sync --directory backend`
 - Run the backend: `uv run --directory backend uvicorn app.main:app --reload`
 - Test: `uv run --directory backend pytest -q`
-- Lint: `uv run --directory backend ruff check .`
+- Lint: `uv run --directory backend ruff check . ../evals`
+- Evals (calls the real LLM, costs money): `PYTHONPATH=backend uv run --project backend python evals/run_evals.py --label <name> --runs 3`
 
 ## Invariants
 

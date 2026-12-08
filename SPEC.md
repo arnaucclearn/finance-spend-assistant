@@ -31,7 +31,7 @@ POST /ask ──> LLM loop ──> Answer | CannotAnswer ──> verifier ──
               full policy + 4 tools
 ```
 
-- **LLM loop:** at most 5 model calls, plus one verification retry. Choosing tools is the routing. Invalid tool arguments go back to the model as an error. The model name is configurable; the default is Claude Sonnet 5.5.
+- **LLM loop:** at most 5 model calls, plus one verification retry. Choosing tools is the routing. Invalid tool arguments go back to the model as an error. The model name is configurable; the default is Claude Opus 5.5.
 - **Evidence:** code stores each tool result under an ID (`r1`, `r2`, ...) with every row behind it. The LLM cites IDs and code attaches the rows. IDs are only valid within one request.
 - **Verifier, hard checks:** the output matches the schema, the result IDs exist, and each quote appears in its cited policy section (ignoring whitespace, Markdown and dash style; a section includes its subsections, so §3 includes §3.1). On failure, the LLM retries once with the exact reason, e.g. "quote not found in §6.1"; a second failure returns an error.
 - **Verifier, soft checks:** a failed check adds a warning to the response.

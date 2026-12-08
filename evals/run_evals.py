@@ -40,6 +40,7 @@ OUTCOMES = {
 
 # USD per million tokens: input, cache write, cache read, output
 PRICES = {
+    "claude-opus-5-5": (4, 5, 0.2, 20),
     "claude-sonnet-5-5": (2, 2.5, 0.1, 10),
     "claude-haiku-5-5": (0.1, 0.125, 0.01, 0.5),
 }
@@ -100,7 +101,7 @@ def _parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--label", required=True, help="Name of the results file")
     parser.add_argument("--runs", type=int, default=1, help="Times that each question is asked")
-    parser.add_argument("--model", choices=list(PRICES), default="claude-sonnet-5-5")
+    parser.add_argument("--model", choices=list(PRICES), default="claude-opus-5-5")
     return parser.parse_args()
 
 

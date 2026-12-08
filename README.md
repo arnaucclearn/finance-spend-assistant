@@ -77,4 +77,4 @@ In order of priority:
 
 ## How I worked with AI
 
-I used Claude Code: [SPEC.md](SPEC.md) and [CLAUDE.md](CLAUDE.md) guided it, the hooks in [.claude](.claude) protect secrets and run the tests, and [PROMPTS.md](PROMPTS.md) has the key prompts and decisions.
+I used Claude Code: [SPEC.md](SPEC.md) and [CLAUDE.md](CLAUDE.md) guided it, the hooks in [.claude](.claude) protect secrets and run the tests, and [PROMPTS.md](PROMPTS.md) summarises the debates that shaped the design.

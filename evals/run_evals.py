@@ -12,21 +12,14 @@ from pathlib import Path
 
 import anthropic
 from cases import Case, build_cases
-from dotenv import load_dotenv
 from expected_values import calculate_expected_values
 from scoring import score
 
 from app.agent.agent import Agent, AgentAnswer, LLMError, NoVerifiedAnswerError
-from app.agent.prompt import build_system_prompt
-from app.agent.toolbox import Toolbox
-from app.answers.verifier import Verifier
-from app.main import DATA_DIR, converter, finance_data
-from app.policy import load_policy
+from app.dependencies import DEFAULT_MODEL, create_agent, create_client
 
 EVALS_DIR = Path(__file__).parent
 RESULTS_DIR = EVALS_DIR / "results"
-ENV_PATH = EVALS_DIR.parent / "backend" / ".env"
-TIMEOUT_SECONDS = 60
 
 # Outcome of an answer, and its meaning
 OUTCOMES = {
@@ -82,9 +75,8 @@ class RecordingClient:
 
 def main() -> None:
     arguments = _parse_arguments()
-    load_dotenv(ENV_PATH)
-    client = RecordingClient(anthropic.Anthropic(timeout=TIMEOUT_SECONDS))
-    agent = _create_agent(client, arguments.model)
+    client = RecordingClient(create_client())
+    agent = create_agent(client, arguments.model)
     expected = calculate_expected_values()
     cases = build_cases(expected)
     results = []
@@ -101,20 +93,11 @@ def _parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--label", required=True, help="Name of the results file")
     parser.add_argument("--runs", type=int, default=1, help="Times that each question is asked")
-    parser.add_argument("--model", choices=list(PRICES), default="claude-opus-5-5")
+    parser.add_argument("--model", choices=list(PRICES), default=DEFAULT_MODEL)
     return parser.parse_args()
 
 
 # Running
-
-
-def _create_agent(client: RecordingClient, model: str) -> Agent:
-    policy = load_policy(DATA_DIR / "procurement_policy.md")
-    system_prompt = build_system_prompt(policy.text)
-    toolbox = Toolbox(finance_data, converter)
-    verifier = Verifier(policy)
-    agent = Agent(client, model, system_prompt, toolbox, verifier)
-    return agent
 
 
 def _run_case(case: Case, run: int, agent: Agent, client: RecordingClient, model: str) -> Result:

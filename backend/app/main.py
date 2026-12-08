@@ -1,22 +1,20 @@
-"""The API. The data is loaded once, when the app starts."""
+"""The API."""
 
-from pathlib import Path
+import logging
+from typing import Annotated
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
-from app.api_schemas import Summary
-from app.tools.currency_converter import load_currency_converter
-from app.tools.finance_data import load_finance_data
+from app.agent.agent import Agent
+from app.api_schemas import AskRequest, AskResponse, Summary
+from app.ask_response import build_ask_response
+from app.dependencies import finance_data, get_agent
+from app.errors import add_error_handlers
 
-DATA_DIR = Path(__file__).parents[2] / "data"
-INVOICES_PATH = DATA_DIR / "invoices_2025_clean.csv"
-VENDORS_PATH = DATA_DIR / "vendor_master.csv"
-RATES_PATH = DATA_DIR / "ecb_rates_2025.csv"
-
-converter = load_currency_converter(RATES_PATH)
-finance_data = load_finance_data(INVOICES_PATH, VENDORS_PATH, converter)
+logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(title="Finance spend assistant")
+add_error_handlers(app)
 
 
 @app.get("/summary")
@@ -24,3 +22,11 @@ def get_summary() -> Summary:
     """Total spend, by currency and by vendor status."""
     summary = finance_data.summarize()
     return summary
+
+
+@app.post("/ask")
+def ask(request: AskRequest, agent: Annotated[Agent, Depends(get_agent)]) -> AskResponse:
+    """Answer a question, with the evidence."""
+    agent_answer = agent.ask(request.question)
+    response = build_ask_response(agent_answer)
+    return response
